@@ -1,0 +1,11 @@
+{
+  "appId": "com.maashakti.hisab",
+  "appName": "Maa Shakti Welding Work_Vansoli",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}
