@@ -33,94 +33,169 @@ jobs:
       - name: Add Android platform
         run: npx cap add android
 
-      - name: Enable Native Android Print & PDF in MainActivity
+      - name: Add Native Capacitor Plugin (Print, PDF & File Downloads)
         run: |
-          cat << 'JAVAEOF' > android/app/src/main/java/com/maashakti/hisab/MainActivity.java
+          cat << 'JAVAEOF' > android/app/src/main/java/com/maashakti/hisab/MswNativePlugin.java
           package com.maashakti.hisab;
 
+          import android.app.Activity;
+          import android.content.ContentValues;
           import android.content.Context;
-          import android.os.Bundle;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Environment;
           import android.print.PrintAttributes;
           import android.print.PrintManager;
-          import android.webkit.JavascriptInterface;
+          import android.provider.MediaStore;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
-          import com.getcapacitor.BridgeActivity;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.OutputStream;
+          import java.nio.charset.StandardCharsets;
 
-          public class MainActivity extends BridgeActivity {
+          @CapacitorPlugin(name = "MswNative")
+          public class MswNativePlugin extends Plugin {
               private WebView printWebViewRef;
 
-              @Override
-              public void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-                  WebView webView = getBridge().getWebView();
-                  webView.addJavascriptInterface(new Object() {
-                      @JavascriptInterface
-                      public void printPage(final String jobName) {
-                          runOnUiThread(() -> {
-                              PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
-                              if (pm != null) {
-                                  String title = (jobName != null && !jobName.trim().isEmpty()) ? jobName : "Maa_Shakti_Bill";
-                                  pm.print(title, webView.createPrintDocumentAdapter(title), new PrintAttributes.Builder().build());
-                              }
-                          });
+              @PluginMethod
+              public void printPage(PluginCall call) {
+                  String jobName = call.getString("jobName", "Maa_Shakti_Bill");
+                  final String title = (jobName != null && !jobName.trim().isEmpty()) ? jobName : "Maa_Shakti_Bill";
+                  Activity activity = getActivity();
+                  if (activity == null) {
+                      call.reject("Activity not available");
+                      return;
+                  }
+                  activity.runOnUiThread(() -> {
+                      try {
+                          WebView webView = getBridge().getWebView();
+                          PrintManager pm = (PrintManager) activity.getSystemService(Context.PRINT_SERVICE);
+                          if (pm == null || webView == null) {
+                              call.reject("Print service unavailable");
+                              return;
+                          }
+                          pm.print(title, webView.createPrintDocumentAdapter(title), new PrintAttributes.Builder().build());
+                          call.resolve();
+                      } catch (Exception e) {
+                          call.reject("Print failed: " + e.getMessage());
                       }
+                  });
+              }
 
-                      @JavascriptInterface
-                      public void printHtml(final String htmlContent, final String jobName) {
-                          runOnUiThread(() -> {
-                              WebView pwv = new WebView(MainActivity.this);
-                              pwv.getSettings().setJavaScriptEnabled(false);
-                              printWebViewRef = pwv;
-                              final String title = (jobName != null && !jobName.trim().isEmpty()) ? jobName : "Maa_Shakti_Bill";
-                              pwv.setWebViewClient(new WebViewClient() {
-                                  @Override
-                                  public void onPageFinished(WebView view, String url) {
-                                      PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+              @PluginMethod
+              public void printHtml(PluginCall call) {
+                  String htmlContent = call.getString("htmlContent");
+                  String jobName = call.getString("jobName", "Maa_Shakti_Bill");
+                  if (htmlContent == null || htmlContent.isEmpty()) {
+                      call.reject("Missing htmlContent");
+                      return;
+                  }
+                  final String title = (jobName != null && !jobName.trim().isEmpty()) ? jobName : "Maa_Shakti_Bill";
+                  Activity activity = getActivity();
+                  if (activity == null) {
+                      call.reject("Activity not available");
+                      return;
+                  }
+                  activity.runOnUiThread(() -> {
+                      try {
+                          WebView pwv = new WebView(activity);
+                          pwv.getSettings().setJavaScriptEnabled(false);
+                          printWebViewRef = pwv;
+                          pwv.setWebViewClient(new WebViewClient() {
+                              @Override
+                              public void onPageFinished(WebView view, String url) {
+                                  try {
+                                      PrintManager pm = (PrintManager) activity.getSystemService(Context.PRINT_SERVICE);
                                       if (pm != null) {
                                           pm.print(title, view.createPrintDocumentAdapter(title), new PrintAttributes.Builder().build());
                                       }
-                                  }
-                              });
-                              pwv.loadDataWithBaseURL(null, htmlContent, "text/html", "UTF-8", null);
-                          });
-                      }
-
-                      @JavascriptInterface
-                      public String saveFile(final String fileName, final String mimeType, final String content) {
-                          try {
-                              byte[] bytes = content.getBytes("UTF-8");
-                              if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                                  android.content.ContentValues values = new android.content.ContentValues();
-                                  values.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, fileName);
-                                  values.put(android.provider.MediaStore.Downloads.MIME_TYPE, mimeType);
-                                  values.put(android.provider.MediaStore.Downloads.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS);
-                                  android.net.Uri uri = getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-                                  if (uri != null) {
-                                      try (java.io.OutputStream os = getContentResolver().openOutputStream(uri)) {
-                                          if (os != null) { os.write(bytes); os.flush(); }
-                                      }
-                                      return "OK";
-                                  }
-                              } else {
-                                  java.io.File dir = getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS);
-                                  if (dir != null) {
-                                      if (!dir.exists()) dir.mkdirs();
-                                      java.io.File out = new java.io.File(dir, fileName);
-                                      try (java.io.FileOutputStream fos = new java.io.FileOutputStream(out)) {
-                                          fos.write(bytes);
-                                          fos.flush();
-                                      }
-                                      return "OK";
+                                  } catch (Exception ignored) {
                                   }
                               }
-                          } catch (Exception e) {
-                              return "ERR:" + e.getMessage();
-                          }
-                          return "ERR";
+                          });
+                          pwv.loadDataWithBaseURL("https://localhost/", htmlContent, "text/html", "UTF-8", null);
+                          call.resolve();
+                      } catch (Exception e) {
+                          call.reject("Print failed: " + e.getMessage());
                       }
-                  }, "AndroidPrintBridge");
-                  webView.reload();
+                  });
+              }
+
+              @PluginMethod
+              public void saveFile(PluginCall call) {
+                  String fileName = call.getString("fileName", "export.txt");
+                  String mimeType = call.getString("mimeType", "application/octet-stream");
+                  String content = call.getString("content", "");
+                  if (fileName == null || fileName.trim().isEmpty()) {
+                      call.reject("Missing fileName");
+                      return;
+                  }
+                  try {
+                      byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                          ContentValues values = new ContentValues();
+                          values.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
+                          values.put(MediaStore.Downloads.MIME_TYPE, mimeType);
+                          values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Maa Shakti Welding Work_Vansoli");
+                          Uri uri = getContext().getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                          if (uri == null) {
+                              call.reject("Could not create file in Downloads");
+                              return;
+                          }
+                          try (OutputStream os = getContext().getContentResolver().openOutputStream(uri)) {
+                              if (os == null) {
+                                  call.reject("Could not open output stream");
+                                  return;
+                              }
+                              os.write(bytes);
+                              os.flush();
+                          }
+                          JSObject ret = new JSObject();
+                          ret.put("status", "OK");
+                          ret.put("location", "Downloads/Maa Shakti Welding Work_Vansoli/" + fileName);
+                          call.resolve(ret);
+                      } else {
+                          File baseDir = getContext().getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                          File dir = (baseDir != null) ? new File(baseDir, "Maa Shakti Welding Work_Vansoli") : null;
+                          if (dir == null) {
+                              call.reject("External storage unavailable");
+                              return;
+                          }
+                          if (!dir.exists()) dir.mkdirs();
+                          File out = new File(dir, fileName);
+                          try (FileOutputStream fos = new FileOutputStream(out)) {
+                              fos.write(bytes);
+                              fos.flush();
+                          }
+                          JSObject ret = new JSObject();
+                          ret.put("status", "OK");
+                          ret.put("location", out.getAbsolutePath());
+                          call.resolve(ret);
+                      }
+                  } catch (Exception e) {
+                      call.reject("Save failed: " + e.getMessage());
+                  }
+              }
+          }
+          JAVAEOF
+
+          cat << 'JAVAEOF' > android/app/src/main/java/com/maashakti/hisab/MainActivity.java
+          package com.maashakti.hisab;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(MswNativePlugin.class);
+                  super.onCreate(savedInstanceState);
               }
           }
           JAVAEOF
