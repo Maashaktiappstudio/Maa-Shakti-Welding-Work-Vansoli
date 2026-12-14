@@ -129,10 +129,17 @@
     }
   </style>
   <script>
+    const isCapacitorNative = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
     if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
-      window.addEventListener('load', function() {
-        navigator.serviceWorker.register('./service-worker.js').catch(function() {});
-      });
+      if (isCapacitorNative) {
+        navigator.serviceWorker.getRegistrations().then(function(regs) {
+          regs.forEach(function(r) { r.unregister(); });
+        }).catch(function() {});
+      } else {
+        window.addEventListener('load', function() {
+          navigator.serviceWorker.register('./service-worker.js').catch(function() {});
+        });
+      }
     }
   </script>
 </head>
@@ -2312,7 +2319,7 @@ function doPost(e) {
           {
             label: t('dlBillBtn'),
             className: 'px-3 py-2 text-xs font-semibold bg-sky-700 hover:bg-sky-800 text-white rounded-xl',
-            onClick: () => {
+            onClick: async () => {
               const safeCust = String(o.name || 'Customer').replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, '_').trim();
               const modeLabel = currentMode === 'partner' ? 'પાર્ટનર_હિસાબ' : 'ગ્રાહક_બિલ';
               const fileTitle = `${safeCust}_${modeLabel}_Order_${o.orderNo}`;
@@ -2346,8 +2353,7 @@ table{border-collapse:collapse}
 @media(max-width:640px){.sm\:grid-cols-2{grid-template-columns:1fr}}
 @media(min-width:640px){.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}}`;
               const billDocNoScript = `<!DOCTYPE html><html lang="${state.lang || 'en'}"><head><meta charset="UTF-8"><title>${escHtml(fileTitle)}</title><style>${billCss}</style>${a4Style}</head><body class="bg-white p-3"><div class="${wrapClass}">${sheet.innerHTML}</div></body></html>`;
-              if (window.AndroidPrintBridge && typeof window.AndroidPrintBridge.printHtml === 'function') {
-                window.AndroidPrintBridge.printHtml(billDocNoScript, fileTitle);
+              if (await nativePrintHtml(billDocNoScript, fileTitle)) {
                 return;
               }
               const billDoc = `<!DOCTYPE html><html lang="${state.lang || 'en'}"><head><meta charset="UTF-8"><title>${escHtml(fileTitle)}</title><style>${billCss}</style>${a4Style}</head><body class="bg-white p-3"><div class="${wrapClass}">${sheet.innerHTML}</div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
@@ -2363,11 +2369,11 @@ table{border-collapse:collapse}
           {
             label: t('printPdfBtn'),
             className: 'px-4 py-2 text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl',
-            onClick: () => {
+            onClick: async () => {
               const safeCust = String(o.name || 'Customer').replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, '_').trim();
               const modeLabel = currentMode === 'partner' ? 'પાર્ટનર_હિસાબ' : 'ગ્રાહક_બિલ';
               const fileTitle = `${safeCust}_${modeLabel}_Order_${o.orderNo}`;
-              if (window.AndroidPrintBridge && typeof window.AndroidPrintBridge.printHtml === 'function') {
+              if (getMswNativePlugin() || (window.AndroidPrintBridge && typeof window.AndroidPrintBridge.printHtml === 'function')) {
                 const a4Style = currentMode === 'partner' ? '<style>@page{size:A4 portrait;margin:10mm;}@media print{html,body{height:auto!important;margin:0!important;padding:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}}</style>' : '<style>@page{margin:10mm;}@media print{html,body{height:auto!important;margin:0!important;padding:0!important;zoom:1.22;-webkit-print-color-adjust:exact;print-color-adjust:exact;}}</style>';
                 const wrapClass = currentMode === 'partner' ? 'max-w-[190mm] mx-auto' : 'w-full';
                 const billCss = `*,*::before,*::after{box-sizing:border-box}
@@ -2398,7 +2404,7 @@ table{border-collapse:collapse}
 @media(max-width:640px){.sm\:grid-cols-2{grid-template-columns:1fr}}
 @media(min-width:640px){.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}}`;
                 const billDocNoScript = `<!DOCTYPE html><html lang="${state.lang || 'en'}"><head><meta charset="UTF-8"><title>${escHtml(fileTitle)}</title><style>${billCss}</style>${a4Style}</head><body class="bg-white p-3"><div class="${wrapClass}">${sheet.innerHTML}</div></body></html>`;
-                window.AndroidPrintBridge.printHtml(billDocNoScript, fileTitle);
+                await nativePrintHtml(billDocNoScript, fileTitle);
                 return;
               }
               closeModal();
@@ -4108,7 +4114,68 @@ table{border-collapse:collapse}
     // ==========================================
     // 8. EXPORT / IMPORT / RESET
     // ==========================================
-    function exportCSV() {
+    function getMswNativePlugin() {
+      return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MswNative) ? window.Capacitor.Plugins.MswNative : null;
+    }
+
+    async function nativePrintHtml(htmlContent, title) {
+      const plugin = getMswNativePlugin();
+      if (plugin && typeof plugin.printHtml === 'function') {
+        try {
+          await plugin.printHtml({ htmlContent: htmlContent, jobName: title });
+          return true;
+        } catch (err) {
+          showToast('પ્રિન્ટ ખૂલવામાં ભૂલ: ' + (err && err.message ? err.message : err));
+          return true;
+        }
+      }
+      if (window.AndroidPrintBridge && typeof window.AndroidPrintBridge.printHtml === 'function') {
+        window.AndroidPrintBridge.printHtml(htmlContent, title);
+        return true;
+      }
+      return false;
+    }
+
+    async function nativePrintPage(title) {
+      const plugin = getMswNativePlugin();
+      if (plugin && typeof plugin.printPage === 'function') {
+        try {
+          await plugin.printPage({ jobName: title });
+          return true;
+        } catch (err) {
+          showToast('પ્રિન્ટ ખૂલવામાં ભૂલ: ' + (err && err.message ? err.message : err));
+          return true;
+        }
+      }
+      if (window.AndroidPrintBridge && typeof window.AndroidPrintBridge.printPage === 'function') {
+        window.AndroidPrintBridge.printPage(title);
+        return true;
+      }
+      return false;
+    }
+
+    async function nativeSaveFile(fileName, mimeType, content) {
+      const plugin = getMswNativePlugin();
+      if (plugin && typeof plugin.saveFile === 'function') {
+        try {
+          const res = await plugin.saveFile({ fileName: fileName, mimeType: mimeType, content: content });
+          const loc = (res && res.location) ? res.location : ('Downloads/' + fileName);
+          showToast('ફાઈલ સેવ થઈ ગઈ: ' + loc + ' ✓');
+          return true;
+        } catch (err) {
+          showToast('ફાઈલ સેવ કરવામાં ભૂલ: ' + (err && err.message ? err.message : err));
+          return true;
+        }
+      }
+      if (window.AndroidPrintBridge && typeof window.AndroidPrintBridge.saveFile === 'function') {
+        const res = window.AndroidPrintBridge.saveFile(fileName, mimeType, content);
+        showToast(res === 'OK' ? (fileName + ' Downloads ફોલ્ડરમાં સેવ થઈ ગઈ! ✓') : ('ફાઈલ સેવ કરવામાં ભૂલ: ' + res));
+        return true;
+      }
+      return false;
+    }
+
+    async function exportCSV() {
       const partnerNames = [];
       const workerNames = [];
       state.orders.forEach(o => {
@@ -4143,9 +4210,7 @@ table{border-collapse:collapse}
         lines.push(row.join(','));
       });
       const csvText = '\uFEFF' + lines.join('\n');
-      if (window.AndroidPrintBridge && typeof window.AndroidPrintBridge.saveFile === 'function') {
-        const res = window.AndroidPrintBridge.saveFile('MSW_Hisab_Summary.csv', 'text/csv', csvText);
-        showToast(res === 'OK' ? 'CSV રિપોર્ટ Downloads ફોલ્ડરમાં સેવ થઈ ગયો! ✓' : 'CSV સેવ કરવામાં ભૂલ: ' + res);
+      if (await nativeSaveFile('MSW_Hisab_Summary.csv', 'text/csv', csvText)) {
         return;
       }
       const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
@@ -4158,12 +4223,10 @@ table{border-collapse:collapse}
       showToast(t('csvDownloadedToast'));
     }
 
-    function exportJSON() {
+    async function exportJSON() {
       const backupObj = { orders: state.orders, contact: state.contact, exportedAt: new Date().toISOString() };
       const jsonText = JSON.stringify(backupObj, null, 2);
-      if (window.AndroidPrintBridge && typeof window.AndroidPrintBridge.saveFile === 'function') {
-        const res = window.AndroidPrintBridge.saveFile('MSW_Hisab_Backup.json', 'application/json', jsonText);
-        showToast(res === 'OK' ? 'JSON બેકઅપ Downloads ફોલ્ડરમાં સેવ થઈ ગયો! ✓' : 'JSON સેવ કરવામાં ભૂલ: ' + res);
+      if (await nativeSaveFile('MSW_Hisab_Backup.json', 'application/json', jsonText)) {
         return;
       }
       const blob = new Blob([jsonText], { type: 'application/json' });
@@ -4600,7 +4663,7 @@ table{border-collapse:collapse}
 
       document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
       document.getElementById('btn-export-json').addEventListener('click', exportJSON);
-      document.getElementById('btn-print-page').addEventListener('click', () => { if (window.AndroidPrintBridge && window.AndroidPrintBridge.printPage) window.AndroidPrintBridge.printPage(document.title); else window.print(); });
+      document.getElementById('btn-print-page').addEventListener('click', async () => { if (!(await nativePrintPage(document.title))) window.print(); });
 
       document.getElementById('input-import-json').addEventListener('change', (e) => {
         const file = e.target.files[0];
