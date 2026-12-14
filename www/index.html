@@ -2318,8 +2318,7 @@ function doPost(e) {
               const fileTitle = `${safeCust}_${modeLabel}_Order_${o.orderNo}`;
               const a4Style = currentMode === 'partner' ? '<style>@page{size:A4 portrait;margin:10mm;}@media print{html,body{height:auto!important;margin:0!important;padding:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}}</style>' : '<style>@page{margin:10mm;}@media print{html,body{height:auto!important;margin:0!important;padding:0!important;zoom:1.22;-webkit-print-color-adjust:exact;print-color-adjust:exact;}}</style>';
               const wrapClass = currentMode === 'partner' ? 'max-w-[190mm] mx-auto' : 'w-full';
-              const billDoc = `<!DOCTYPE html><html lang="${state.lang || 'en'}"><head><meta charset="UTF-8"><title>${escHtml(fileTitle)}</title><style>
-*,*::before,*::after{box-sizing:border-box}
+              const billCss = `*,*::before,*::after{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0f172a;background:#fff;line-height:1.4}
 .bg-white{background:#fff}.bg-slate-50{background:#f8fafc}.bg-slate-100{background:#f1f5f9}.bg-sky-800{background:#075985}.bg-amber-50{background:#fffbeb}.bg-emerald-50{background:#ecfdf5}
 .text-white{color:#fff}.text-amber-300{color:#fcd34d}.text-amber-700{color:#b45309}.text-emerald-700{color:#047857}.text-rose-700{color:#be123c}
@@ -2345,23 +2344,13 @@ body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;col
 .break-inside-avoid{break-inside:avoid;page-break-inside:avoid}
 table{border-collapse:collapse}
 @media(max-width:640px){.sm\:grid-cols-2{grid-template-columns:1fr}}
-@media(min-width:640px){.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}}
-</style>${a4Style}</head><body class="bg-white p-3"><div class="${wrapClass}">${sheet.innerHTML}</div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
-              if (window.AndroidPrintBridge && typeof window.AndroidPrintBridge.printPage === 'function') {
-                closeModal();
-                const prevTitle = document.title;
-                document.title = fileTitle;
-                document.body.classList.add('printing-order');
-                if (currentMode === 'partner') document.body.classList.add('printing-partner-a4');
-                setTimeout(() => {
-                  try { window.AndroidPrintBridge.printPage(fileTitle); } catch (e) {}
-                  setTimeout(() => {
-                    document.body.classList.remove('printing-order', 'printing-partner-a4');
-                    document.title = prevTitle;
-                  }, 2500);
-                }, 150);
+@media(min-width:640px){.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}}`;
+              const billDocNoScript = `<!DOCTYPE html><html lang="${state.lang || 'en'}"><head><meta charset="UTF-8"><title>${escHtml(fileTitle)}</title><style>${billCss}</style>${a4Style}</head><body class="bg-white p-3"><div class="${wrapClass}">${sheet.innerHTML}</div></body></html>`;
+              if (window.AndroidPrintBridge && typeof window.AndroidPrintBridge.printHtml === 'function') {
+                window.AndroidPrintBridge.printHtml(billDocNoScript, fileTitle);
                 return;
               }
+              const billDoc = `<!DOCTYPE html><html lang="${state.lang || 'en'}"><head><meta charset="UTF-8"><title>${escHtml(fileTitle)}</title><style>${billCss}</style>${a4Style}</head><body class="bg-white p-3"><div class="${wrapClass}">${sheet.innerHTML}</div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
               const blob = new Blob([billDoc], { type: 'text/html;charset=utf-8' });
               const a = document.createElement('a');
               a.href = URL.createObjectURL(blob);
@@ -2375,42 +2364,63 @@ table{border-collapse:collapse}
             label: t('printPdfBtn'),
             className: 'px-4 py-2 text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl',
             onClick: () => {
-              closeModal();
-              const prevTitle = document.title;
               const safeCust = String(o.name || 'Customer').replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, '_').trim();
               const modeLabel = currentMode === 'partner' ? 'પાર્ટનર_હિસાબ' : 'ગ્રાહક_બિલ';
-              document.title = `${safeCust}_${modeLabel}_Order_${o.orderNo}`;
+              const fileTitle = `${safeCust}_${modeLabel}_Order_${o.orderNo}`;
+              if (window.AndroidPrintBridge && typeof window.AndroidPrintBridge.printHtml === 'function') {
+                const a4Style = currentMode === 'partner' ? '<style>@page{size:A4 portrait;margin:10mm;}@media print{html,body{height:auto!important;margin:0!important;padding:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}}</style>' : '<style>@page{margin:10mm;}@media print{html,body{height:auto!important;margin:0!important;padding:0!important;zoom:1.22;-webkit-print-color-adjust:exact;print-color-adjust:exact;}}</style>';
+                const wrapClass = currentMode === 'partner' ? 'max-w-[190mm] mx-auto' : 'w-full';
+                const billCss = `*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0f172a;background:#fff;line-height:1.4}
+.bg-white{background:#fff}.bg-slate-50{background:#f8fafc}.bg-slate-100{background:#f1f5f9}.bg-sky-800{background:#075985}.bg-amber-50{background:#fffbeb}.bg-emerald-50{background:#ecfdf5}
+.text-white{color:#fff}.text-amber-300{color:#fcd34d}.text-amber-700{color:#b45309}.text-emerald-700{color:#047857}.text-rose-700{color:#be123c}
+.text-slate-400{color:#94a3b8}.text-slate-500{color:#64748b}.text-slate-600{color:#475569}.text-slate-700{color:#334155}.text-slate-800{color:#1e293b}.text-slate-900{color:#0f172a}
+.border{border:1px solid #cbd5e1}.border-2{border:2px solid #1e293b}.border-t{border-top:1px solid #cbd5e1}.border-b{border-bottom:1px solid #cbd5e1}.border-b-2{border-bottom:2px solid #1e293b}
+.border-dashed{border-style:dashed}.border-collapse{border-collapse:collapse}
+.border-slate-100{border-color:#f1f5f9}.border-slate-300{border-color:#cbd5e1}.border-slate-400{border-color:#94a3b8}.border-slate-500{border-color:#64748b}.border-slate-800{border-color:#1e293b}
+.rounded{border-radius:4px}.rounded-md{border-radius:6px}.rounded-lg{border-radius:8px}.rounded-xl{border-radius:12px}.rounded-2xl{border-radius:16px}
+.p-1\.5{padding:6px}.p-2{padding:8px}.p-3{padding:12px}.p-4{padding:16px}
+.px-1\.5{padding-left:6px;padding-right:6px}.px-2{padding-left:8px;padding-right:8px}.px-2\.5{padding-left:10px;padding-right:10px}.px-3{padding-left:12px;padding-right:12px}
+.py-0\.5{padding-top:2px;padding-bottom:2px}.py-1{padding-top:4px;padding-bottom:4px}.py-1\.5{padding-top:6px;padding-bottom:6px}.py-2{padding-top:8px;padding-bottom:8px}
+.pt-0\.5{padding-top:2px}.pt-1\.5{padding-top:6px}.pt-2{padding-top:8px}.pt-14{padding-top:56px}.pb-1{padding-bottom:4px}.pb-2\.5{padding-bottom:10px}
+.mb-0\.5{margin-bottom:2px}.mb-1{margin-bottom:4px}.mb-1\.5{margin-bottom:6px}.mt-2{margin-top:8px}.mx-auto{margin-left:auto;margin-right:auto}
+.w-full{width:100%}.w-14{width:56px}.h-14{height:56px}.w-20{width:80px}.max-w-\[190mm\]{max-width:190mm}
+.flex{display:flex}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.items-end{align-items:flex-end}.justify-between{justify-content:space-between}
+.shrink-0{flex-shrink:0}.inline-block{display:inline-block}.object-cover{object-fit:cover}
+.grid{display:grid}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.gap-1\.5{gap:6px}.gap-2{gap:8px}.gap-3{gap:12px}.gap-x-2\.5{column-gap:10px}.gap-y-0\.5{row-gap:2px}
+.space-y-0\.5>*+*{margin-top:2px}.space-y-1>*+*{margin-top:4px}.space-y-2>*+*{margin-top:8px}.space-y-3>*+*{margin-top:12px}
+.text-\[11px\]{font-size:11px}.text-xs{font-size:12px}.text-sm{font-size:14px}.text-base{font-size:16px}.text-lg{font-size:18px}
+.font-medium{font-weight:500}.font-semibold{font-weight:600}.font-bold{font-weight:700}.uppercase{text-transform:uppercase}.leading-tight{line-height:1.25}
+.text-left{text-align:left}.text-right{text-align:right}.tabular-nums{font-variant-numeric:tabular-nums}.whitespace-nowrap{white-space:nowrap}
+.break-inside-avoid{break-inside:avoid;page-break-inside:avoid}
+table{border-collapse:collapse}
+@media(max-width:640px){.sm\:grid-cols-2{grid-template-columns:1fr}}
+@media(min-width:640px){.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}}`;
+                const billDocNoScript = `<!DOCTYPE html><html lang="${state.lang || 'en'}"><head><meta charset="UTF-8"><title>${escHtml(fileTitle)}</title><style>${billCss}</style>${a4Style}</head><body class="bg-white p-3"><div class="${wrapClass}">${sheet.innerHTML}</div></body></html>`;
+                window.AndroidPrintBridge.printHtml(billDocNoScript, fileTitle);
+                return;
+              }
+              closeModal();
+              const prevTitle = document.title;
+              document.title = fileTitle;
               document.body.classList.add('printing-order');
               if (currentMode === 'partner') document.body.classList.add('printing-partner-a4');
-              if (window.AndroidPrintBridge && typeof window.AndroidPrintBridge.printPage === 'function') {
-                setTimeout(() => {
-                  try {
-                    window.AndroidPrintBridge.printPage(document.title);
-                  } catch (e) {
-                    showToast(t('printBlockedToast'));
-                  }
-                  setTimeout(() => {
-                    document.body.classList.remove('printing-order', 'printing-partner-a4');
-                    document.title = prevTitle;
-                  }, 2500);
-                }, 150);
-              } else {
-                try {
-                  window.print();
-                } catch (e) {
-                  showToast(t('printBlockedToast'));
-                }
-                setTimeout(() => {
-                  document.body.classList.remove('printing-order', 'printing-partner-a4');
-                  document.title = prevTitle;
-                }, 1200);
+              try {
+                window.print();
+              } catch (e) {
+                showToast(t('printBlockedToast'));
               }
+              setTimeout(() => {
+                document.body.classList.remove('printing-order', 'printing-partner-a4');
+                document.title = prevTitle;
+              }, 1200);
             }
           }
         ]
       });
 
-      updateSheetAndPreview();
+            updateSheetAndPreview();
       document.getElementById('btn-mode-customer').addEventListener('click', () => {
         currentMode = 'customer';
         updateSheetAndPreview();
@@ -4132,11 +4142,17 @@ table{border-collapse:collapse}
         ];
         lines.push(row.join(','));
       });
-      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const csvText = '\uFEFF' + lines.join('\n');
+      if (window.AndroidPrintBridge && typeof window.AndroidPrintBridge.saveFile === 'function') {
+        const res = window.AndroidPrintBridge.saveFile('MSW_Hisab_Summary.csv', 'text/csv', csvText);
+        showToast(res === 'OK' ? 'CSV રિપોર્ટ Downloads ફોલ્ડરમાં સેવ થઈ ગયો! ✓' : 'CSV સેવ કરવામાં ભૂલ: ' + res);
+        return;
+      }
+      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'Karigar_Hisab_Summary.csv';
+      a.download = 'MSW_Hisab_Summary.csv';
       a.click();
       URL.revokeObjectURL(url);
       showToast(t('csvDownloadedToast'));
@@ -4144,11 +4160,17 @@ table{border-collapse:collapse}
 
     function exportJSON() {
       const backupObj = { orders: state.orders, contact: state.contact, exportedAt: new Date().toISOString() };
-      const blob = new Blob([JSON.stringify(backupObj, null, 2)], { type: 'application/json' });
+      const jsonText = JSON.stringify(backupObj, null, 2);
+      if (window.AndroidPrintBridge && typeof window.AndroidPrintBridge.saveFile === 'function') {
+        const res = window.AndroidPrintBridge.saveFile('MSW_Hisab_Backup.json', 'application/json', jsonText);
+        showToast(res === 'OK' ? 'JSON બેકઅપ Downloads ફોલ્ડરમાં સેવ થઈ ગયો! ✓' : 'JSON સેવ કરવામાં ભૂલ: ' + res);
+        return;
+      }
+      const blob = new Blob([jsonText], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'Karigar_Hisab_Backup.json';
+      a.download = 'MSW_Hisab_Backup.json';
       a.click();
       URL.revokeObjectURL(url);
       showToast(t('jsonDownloadedToast'));
@@ -4578,7 +4600,7 @@ table{border-collapse:collapse}
 
       document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
       document.getElementById('btn-export-json').addEventListener('click', exportJSON);
-      document.getElementById('btn-print-page').addEventListener('click', () => window.print());
+      document.getElementById('btn-print-page').addEventListener('click', () => { if (window.AndroidPrintBridge && window.AndroidPrintBridge.printPage) window.AndroidPrintBridge.printPage(document.title); else window.print(); });
 
       document.getElementById('input-import-json').addEventListener('change', (e) => {
         const file = e.target.files[0];
