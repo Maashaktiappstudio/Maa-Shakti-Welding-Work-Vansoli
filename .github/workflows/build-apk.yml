@@ -33,6 +33,40 @@ jobs:
       - name: Add Android platform
         run: npx cap add android
 
+      - name: Enable Native Android Print & PDF in MainActivity
+        run: |
+          cat << 'JAVAEOF' > android/app/src/main/java/com/maashakti/hisab/MainActivity.java
+          package com.maashakti.hisab;
+
+          import android.content.Context;
+          import android.os.Bundle;
+          import android.print.PrintAttributes;
+          import android.print.PrintManager;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebView;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  WebView webView = getBridge().getWebView();
+                  webView.addJavascriptInterface(new Object() {
+                      @JavascriptInterface
+                      public void printPage(final String jobName) {
+                          runOnUiThread(() -> {
+                              PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                              if (pm != null) {
+                                  String title = (jobName != null && !jobName.trim().isEmpty()) ? jobName : "Maa_Shakti_Bill";
+                                  pm.print(title, webView.createPrintDocumentAdapter(title), new PrintAttributes.Builder().build());
+                              }
+                          });
+                      }
+                  }, "AndroidPrintBridge");
+              }
+          }
+          JAVAEOF
+
       - name: Apply Maa Shakti App Icon
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
