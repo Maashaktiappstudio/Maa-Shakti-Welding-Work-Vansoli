@@ -147,21 +147,21 @@
 
   <!-- Top Navigation Bar -->
   <header class="no-print sticky top-0 z-30 bg-sky-800 text-white shadow-md">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3.5 space-y-2.5">
-      <!-- Top Row: Brand on Left, Change Language + Menu Button on Top-Right -->
-      <div class="flex items-start justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <img id="header-shop-logo" src="" alt="Logo" class="hidden w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover border border-amber-400/80 shadow-sm shrink-0 bg-slate-800" />
+    <div class="max-w-7xl mx-auto px-2.5 sm:px-6 py-2 space-y-1.5">
+      <!-- Top Row: Brand on Left, Language Emoji + Menu Button Side-by-Side on Right -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <img id="header-shop-logo" src="" alt="Logo" class="hidden w-9 h-9 sm:w-11 sm:h-11 rounded-lg object-cover border border-amber-400/80 shadow-sm shrink-0 bg-slate-800" />
           <div class="min-w-0">
-            <h1 id="header-shop-name" class="text-base sm:text-xl font-bold leading-snug tracking-tight text-white">Maa Shakti Welding Work_Vansoli</h1>
-            <p id="header-shop-tagline" class="text-xs sm:text-sm text-sky-100 leading-snug mt-0.5">Orders, Labor, Attendance &amp; Partner Ledger</p>
+            <h1 id="header-shop-name" class="text-sm sm:text-lg font-bold leading-tight tracking-tight text-white truncate">Maa Shakti Welding Work_Vansoli</h1>
+            <p id="header-shop-tagline" class="text-[11px] sm:text-xs text-sky-100 leading-tight truncate">Orders, Labor, Attendance &amp; Partner Ledger</p>
           </div>
         </div>
-        <div class="flex flex-col items-end gap-1.5 shrink-0 ml-auto">
-          <button id="btn-change-lang" type="button" class="px-2.5 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-600 border border-sky-400/60 text-white text-xs font-semibold transition whitespace-nowrap">
-            🌐 Change Language
+        <div class="flex items-center gap-1.5 shrink-0 ml-auto">
+          <button id="btn-change-lang" type="button" aria-label="Change Language" title="Change Language" class="px-2 py-1 rounded-lg bg-sky-700 hover:bg-sky-600 border border-sky-400/60 text-white text-sm leading-none transition whitespace-nowrap">
+            🌐
           </button>
-          <button id="btn-menu-toggle" type="button" class="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition whitespace-nowrap" data-i18n="menuBtn">
+          <button id="btn-menu-toggle" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition whitespace-nowrap" data-i18n="menuBtn">
             ☰ Menu
           </button>
         </div>
@@ -192,17 +192,17 @@
       </div>
 
       <!-- Nav Tabs -->
-      <nav class="flex items-center gap-1 sm:gap-2 bg-sky-100 p-1 rounded-xl border border-sky-200 shadow-sm overflow-x-auto max-w-full">
-        <button id="tab-dashboard" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition whitespace-nowrap bg-amber-500 text-slate-950 shadow-sm" data-i18n="tabDashboard">
+      <nav class="flex items-center gap-1 sm:gap-1.5 bg-sky-100 p-0.5 rounded-lg border border-sky-200 shadow-sm overflow-x-auto max-w-full">
+        <button id="tab-dashboard" class="nav-tab px-2.5 py-1 rounded-md text-xs sm:text-sm font-bold transition whitespace-nowrap bg-amber-500 text-slate-950 shadow-sm" data-i18n="tabDashboard">
           Dashboard
         </button>
-        <button id="tab-orders" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap text-sky-900 hover:bg-sky-200" data-i18n="tabOrders">
+        <button id="tab-orders" class="nav-tab px-2.5 py-1 rounded-md text-xs sm:text-sm font-semibold transition whitespace-nowrap text-sky-900 hover:bg-sky-200" data-i18n="tabOrders">
           Orders &amp; Ledger
         </button>
-        <button id="tab-attendance" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap text-sky-900 hover:bg-sky-200" data-i18n="tabAttendance">
+        <button id="tab-attendance" class="nav-tab px-2.5 py-1 rounded-md text-xs sm:text-sm font-semibold transition whitespace-nowrap text-sky-900 hover:bg-sky-200" data-i18n="tabAttendance">
           Attendance Register
         </button>
-        <button id="tab-reports" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap text-sky-900 hover:bg-sky-200" data-i18n="tabReports">
+        <button id="tab-reports" class="nav-tab px-2.5 py-1 rounded-md text-xs sm:text-sm font-semibold transition whitespace-nowrap text-sky-900 hover:bg-sky-200" data-i18n="tabReports">
           Export / Backup
         </button>
       </nav>
@@ -210,10 +210,10 @@
   </header>
 
   <!-- Main Content -->
-  <main id="main-app-container" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5" style="touch-action: pan-y;">
+  <main id="main-app-container" class="flex-1 max-w-7xl w-full mx-auto px-2.5 sm:px-6 py-2.5 sm:py-4" style="touch-action: pan-y;">
 
     <!-- VIEW 1: DASHBOARD -->
-    <section id="view-dashboard" class="space-y-5">
+    <section id="view-dashboard" class="space-y-3">
       <!-- Top Action Bar with New Order Button right at the top -->
       <div class="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border-2 border-slate-700 px-4 py-3 shadow-sm">
         <div>
@@ -291,7 +291,7 @@
     </section>
 
     <!-- VIEW 3: ATTENDANCE SUMMARY -->
-    <section id="view-attendance" class="hidden space-y-5">
+    <section id="view-attendance" class="hidden space-y-3">
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -324,7 +324,7 @@
     </section>
 
     <!-- VIEW 4: REPORTS, EXPORT & BACKUP -->
-    <section id="view-reports" class="hidden space-y-5">
+    <section id="view-reports" class="hidden space-y-3">
       <!-- Automatic Google Drive Sync Card -->
       <div class="bg-white rounded-2xl border-2 border-slate-700 shadow-sm p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1952,10 +1952,10 @@ function doPost(e) {
         return `<div class="border border-slate-500 rounded px-1.5 py-0.5 bg-slate-50 text-[11px] flex justify-between gap-1.5"><span class="text-slate-700 font-medium">${escHtml(formatDateDDMMYYYY(r.date) || '-')}</span><span>${wText}</span></div>`;
       }).filter(Boolean).join('') : `<div class="text-xs text-slate-400">${t('noAtt')}</div>`;
 
-      const tblClass = isPartner ? 'w-full text-[11px] border-collapse border border-slate-500' : 'w-full text-[11px]';
-      const thClass = isPartner ? 'py-1 px-1.5 border border-slate-400 bg-slate-100 text-slate-800 font-bold' : 'py-0.5 border-b border-slate-300 text-slate-600';
-      const tdClass = isPartner ? 'py-0.5 px-1.5 border border-slate-400' : 'py-0.5 border-b border-slate-100';
-      const tfClass = isPartner ? 'py-1 px-1.5 border border-slate-500 bg-slate-100 font-bold' : 'py-1 border-t border-slate-400 font-bold';
+      const tblClass = isPartner ? 'w-full text-[11px] border-collapse border border-slate-500' : 'w-full text-[11px] border-collapse border border-slate-400';
+      const thClass = isPartner ? 'py-1 px-1.5 border border-slate-400 bg-slate-100 text-slate-800 font-bold' : 'py-1 px-1.5 border border-slate-300 bg-slate-100 text-slate-800 font-bold';
+      const tdClass = isPartner ? 'py-0.5 px-1.5 border border-slate-400' : 'py-0.5 px-1.5 border border-slate-300';
+      const tfClass = isPartner ? 'py-1 px-1.5 border border-slate-500 bg-slate-100 font-bold' : 'py-1 px-1.5 border border-slate-400 bg-slate-100 font-bold';
 
       const partnerExtraSection = isPartner ? `
         <!-- Compact Multi-Column Attendance Grid (Right After Customer Hisab) -->
@@ -2148,7 +2148,7 @@ function doPost(e) {
 
           <!-- Mandatory Order No & Customer Name Banner -->
           <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-100 border border-slate-400 rounded-xl px-3 py-2">
-            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+            <div class="flex flex-wrap items-center gap-2">
               <span class="px-2 py-0.5 rounded-md bg-sky-800 text-white text-xs font-bold">${t('orderWord')} #${o.orderNo}</span>
               <div>
                 <span class="text-xs text-slate-600 font-semibold">${t('custNameLabel')}:</span>
@@ -2166,7 +2166,7 @@ function doPost(e) {
             <div>
               <h3 class="text-xs font-bold uppercase text-slate-800 pb-1 mb-1">${t('laborDetails')}</h3>
               <table class="${tblClass}">
-                ${isPartner ? `<thead><tr><th class="${thClass} text-left">${t('colWorkDesc')}</th><th class="${thClass} text-right">${t('colAmt')}</th></tr></thead>` : ''}
+                <thead><tr><th class="${thClass} text-left">${t('colWorkDesc')}</th><th class="${thClass} text-right">${t('colAmt')}</th></tr></thead>
                 <tbody>
                   ${(o.laborItems || []).map(l => `
                     <tr>
@@ -2196,7 +2196,7 @@ function doPost(e) {
             <div>
               <h3 class="text-xs font-bold uppercase text-slate-800 pb-1 mb-1">${t('clientAdvances')}</h3>
               <table class="${tblClass}">
-                ${isPartner ? `<thead><tr><th class="${thClass} text-left">${t('dateLabel')}</th><th class="${thClass} text-right">${t('colAmt')}</th></tr></thead>` : ''}
+                <thead><tr><th class="${thClass} text-left">${t('dateLabel')}</th><th class="${thClass} text-right">${t('colAmt')}</th></tr></thead>
                 <tbody>
                   ${(o.advances || []).map(a => `
                     <tr>
@@ -2210,10 +2210,6 @@ function doPost(e) {
                     <td class="${tfClass}">${t('totalAdv')}</td>
                     <td class="${tfClass} text-right tabular-nums">${fmtINR(h.clientUpad)}</td>
                   </tr>
-                  <tr class="font-bold text-xs">
-                    <td class="${tdClass}">${t('dueBadge')}</td>
-                    <td class="${tdClass} text-right tabular-nums">${fmtINR(h.clientDue)}</td>
-                  </tr>
                 </tfoot>
               </table>
             </div>
@@ -2221,9 +2217,9 @@ function doPost(e) {
 
           ${partnerExtraSection}
 
-          <div class="pt-14 pb-1 mt-2 border-t border-dashed border-slate-400 flex justify-between items-end text-[11px] text-slate-700 font-medium break-inside-avoid">
-            <span>${isPartner ? t('partnerSign') : t('custSign')}: ____________________</span>
-            <span>${escHtml(c.shopName)} (${t('signature')}): ____________________</span>
+          <div class="pt-8 pb-1 mt-2 px-1 border-t border-dashed border-slate-400 flex justify-between items-end gap-4 text-[11px] text-slate-700 font-medium break-inside-avoid">
+            <span class="whitespace-nowrap">${isPartner ? t('partnerSign') : t('custSign')}: ____________</span>
+            <span class="whitespace-nowrap text-right">${escHtml(c.shopName)} (${t('signature')}): ____________</span>
           </div>
         </div>
       `;
@@ -2323,10 +2319,10 @@ function doPost(e) {
               const safeCust = String(o.name || 'Customer').replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, '_').trim();
               const modeLabel = currentMode === 'partner' ? 'પાર્ટનર_હિસાબ' : 'ગ્રાહક_બિલ';
               const fileTitle = `${safeCust}_${modeLabel}_Order_${o.orderNo}`;
-              const a4Style = currentMode === 'partner' ? '<style>@page{size:A4 portrait;margin:10mm;}@media print{html,body{height:auto!important;margin:0!important;padding:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}}</style>' : '<style>@page{margin:10mm;}@media print{html,body{height:auto!important;margin:0!important;padding:0!important;zoom:1.22;-webkit-print-color-adjust:exact;print-color-adjust:exact;}}</style>';
-              const wrapClass = currentMode === 'partner' ? 'max-w-[190mm] mx-auto' : 'w-full';
-              const billCss = `*,*::before,*::after{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0f172a;background:#fff;line-height:1.4}
+              const a4Style = '<style>@page{size:A4 portrait;margin:8mm;}@media print{html,body{height:auto!important;margin:0!important;padding:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}}</style>';
+              const wrapClass = 'max-w-[190mm] mx-auto';
+              const billCss = String.raw`*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0f172a;background:#fff;line-height:1.35}
 .bg-white{background:#fff}.bg-slate-50{background:#f8fafc}.bg-slate-100{background:#f1f5f9}.bg-sky-800{background:#075985}.bg-amber-50{background:#fffbeb}.bg-emerald-50{background:#ecfdf5}
 .text-white{color:#fff}.text-amber-300{color:#fcd34d}.text-amber-700{color:#b45309}.text-emerald-700{color:#047857}.text-rose-700{color:#be123c}
 .text-slate-400{color:#94a3b8}.text-slate-500{color:#64748b}.text-slate-600{color:#475569}.text-slate-700{color:#334155}.text-slate-800{color:#1e293b}.text-slate-900{color:#0f172a}
@@ -2334,17 +2330,17 @@ body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;col
 .border-dashed{border-style:dashed}.border-collapse{border-collapse:collapse}
 .border-slate-100{border-color:#f1f5f9}.border-slate-300{border-color:#cbd5e1}.border-slate-400{border-color:#94a3b8}.border-slate-500{border-color:#64748b}.border-slate-800{border-color:#1e293b}
 .rounded{border-radius:4px}.rounded-md{border-radius:6px}.rounded-lg{border-radius:8px}.rounded-xl{border-radius:12px}.rounded-2xl{border-radius:16px}
-.p-1\.5{padding:6px}.p-2{padding:8px}.p-3{padding:12px}.p-4{padding:16px}
-.px-1\.5{padding-left:6px;padding-right:6px}.px-2{padding-left:8px;padding-right:8px}.px-2\.5{padding-left:10px;padding-right:10px}.px-3{padding-left:12px;padding-right:12px}
+.p-1\.5{padding:6px}.p-2{padding:8px}.p-3{padding:12px}.p-4{padding:14px}
+.px-1{padding-left:4px;padding-right:4px}.px-1\.5{padding-left:6px;padding-right:6px}.px-2{padding-left:8px;padding-right:8px}.px-2\.5{padding-left:10px;padding-right:10px}.px-3{padding-left:12px;padding-right:12px}
 .py-0\.5{padding-top:2px;padding-bottom:2px}.py-1{padding-top:4px;padding-bottom:4px}.py-1\.5{padding-top:6px;padding-bottom:6px}.py-2{padding-top:8px;padding-bottom:8px}
-.pt-0\.5{padding-top:2px}.pt-1\.5{padding-top:6px}.pt-2{padding-top:8px}.pt-14{padding-top:56px}.pb-1{padding-bottom:4px}.pb-2\.5{padding-bottom:10px}
-.mb-0\.5{margin-bottom:2px}.mb-1{margin-bottom:4px}.mb-1\.5{margin-bottom:6px}.mt-2{margin-top:8px}.mx-auto{margin-left:auto;margin-right:auto}
+.pt-0\.5{padding-top:2px}.pt-1\.5{padding-top:6px}.pt-2{padding-top:8px}.pt-8{padding-top:32px}.pt-14{padding-top:56px}.pb-1{padding-bottom:4px}.pb-2\.5{padding-bottom:10px}
+.mb-0\.5{margin-bottom:2px}.mb-1{margin-bottom:4px}.mb-1\.5{margin-bottom:6px}.mt-2{margin-top:8px}.ml-1{margin-left:4px}.mx-auto{margin-left:auto;margin-right:auto}
 .w-full{width:100%}.w-14{width:56px}.h-14{height:56px}.w-20{width:80px}.max-w-\[190mm\]{max-width:190mm}
 .flex{display:flex}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.items-end{align-items:flex-end}.justify-between{justify-content:space-between}
 .shrink-0{flex-shrink:0}.inline-block{display:inline-block}.object-cover{object-fit:cover}
 .grid{display:grid}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
-.gap-1\.5{gap:6px}.gap-2{gap:8px}.gap-3{gap:12px}.gap-x-2\.5{column-gap:10px}.gap-y-0\.5{row-gap:2px}
-.space-y-0\.5>*+*{margin-top:2px}.space-y-1>*+*{margin-top:4px}.space-y-2>*+*{margin-top:8px}.space-y-3>*+*{margin-top:12px}
+.gap-1\.5{gap:6px}.gap-2{gap:8px}.gap-3{gap:12px}.gap-4{gap:16px}.gap-x-2\.5{column-gap:10px}.gap-y-0\.5{row-gap:2px}
+.space-y-0\.5>*+*{margin-top:2px}.space-y-1>*+*{margin-top:4px}.space-y-2>*+*{margin-top:8px}.space-y-3>*+*{margin-top:10px}
 .text-\[11px\]{font-size:11px}.text-xs{font-size:12px}.text-sm{font-size:14px}.text-base{font-size:16px}.text-lg{font-size:18px}
 .font-medium{font-weight:500}.font-semibold{font-weight:600}.font-bold{font-weight:700}.uppercase{text-transform:uppercase}.leading-tight{line-height:1.25}
 .text-left{text-align:left}.text-right{text-align:right}.tabular-nums{font-variant-numeric:tabular-nums}.whitespace-nowrap{white-space:nowrap}
@@ -2374,10 +2370,10 @@ table{border-collapse:collapse}
               const modeLabel = currentMode === 'partner' ? 'પાર્ટનર_હિસાબ' : 'ગ્રાહક_બિલ';
               const fileTitle = `${safeCust}_${modeLabel}_Order_${o.orderNo}`;
               if (getMswNativePlugin() || (window.AndroidPrintBridge && typeof window.AndroidPrintBridge.printHtml === 'function')) {
-                const a4Style = currentMode === 'partner' ? '<style>@page{size:A4 portrait;margin:10mm;}@media print{html,body{height:auto!important;margin:0!important;padding:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}}</style>' : '<style>@page{margin:10mm;}@media print{html,body{height:auto!important;margin:0!important;padding:0!important;zoom:1.22;-webkit-print-color-adjust:exact;print-color-adjust:exact;}}</style>';
-                const wrapClass = currentMode === 'partner' ? 'max-w-[190mm] mx-auto' : 'w-full';
-                const billCss = `*,*::before,*::after{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0f172a;background:#fff;line-height:1.4}
+                const a4Style = '<style>@page{size:A4 portrait;margin:8mm;}@media print{html,body{height:auto!important;margin:0!important;padding:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}}</style>';
+              const wrapClass = 'max-w-[190mm] mx-auto';
+              const billCss = String.raw`*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0f172a;background:#fff;line-height:1.35}
 .bg-white{background:#fff}.bg-slate-50{background:#f8fafc}.bg-slate-100{background:#f1f5f9}.bg-sky-800{background:#075985}.bg-amber-50{background:#fffbeb}.bg-emerald-50{background:#ecfdf5}
 .text-white{color:#fff}.text-amber-300{color:#fcd34d}.text-amber-700{color:#b45309}.text-emerald-700{color:#047857}.text-rose-700{color:#be123c}
 .text-slate-400{color:#94a3b8}.text-slate-500{color:#64748b}.text-slate-600{color:#475569}.text-slate-700{color:#334155}.text-slate-800{color:#1e293b}.text-slate-900{color:#0f172a}
@@ -2385,17 +2381,17 @@ body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;col
 .border-dashed{border-style:dashed}.border-collapse{border-collapse:collapse}
 .border-slate-100{border-color:#f1f5f9}.border-slate-300{border-color:#cbd5e1}.border-slate-400{border-color:#94a3b8}.border-slate-500{border-color:#64748b}.border-slate-800{border-color:#1e293b}
 .rounded{border-radius:4px}.rounded-md{border-radius:6px}.rounded-lg{border-radius:8px}.rounded-xl{border-radius:12px}.rounded-2xl{border-radius:16px}
-.p-1\.5{padding:6px}.p-2{padding:8px}.p-3{padding:12px}.p-4{padding:16px}
-.px-1\.5{padding-left:6px;padding-right:6px}.px-2{padding-left:8px;padding-right:8px}.px-2\.5{padding-left:10px;padding-right:10px}.px-3{padding-left:12px;padding-right:12px}
+.p-1\.5{padding:6px}.p-2{padding:8px}.p-3{padding:12px}.p-4{padding:14px}
+.px-1{padding-left:4px;padding-right:4px}.px-1\.5{padding-left:6px;padding-right:6px}.px-2{padding-left:8px;padding-right:8px}.px-2\.5{padding-left:10px;padding-right:10px}.px-3{padding-left:12px;padding-right:12px}
 .py-0\.5{padding-top:2px;padding-bottom:2px}.py-1{padding-top:4px;padding-bottom:4px}.py-1\.5{padding-top:6px;padding-bottom:6px}.py-2{padding-top:8px;padding-bottom:8px}
-.pt-0\.5{padding-top:2px}.pt-1\.5{padding-top:6px}.pt-2{padding-top:8px}.pt-14{padding-top:56px}.pb-1{padding-bottom:4px}.pb-2\.5{padding-bottom:10px}
-.mb-0\.5{margin-bottom:2px}.mb-1{margin-bottom:4px}.mb-1\.5{margin-bottom:6px}.mt-2{margin-top:8px}.mx-auto{margin-left:auto;margin-right:auto}
+.pt-0\.5{padding-top:2px}.pt-1\.5{padding-top:6px}.pt-2{padding-top:8px}.pt-8{padding-top:32px}.pt-14{padding-top:56px}.pb-1{padding-bottom:4px}.pb-2\.5{padding-bottom:10px}
+.mb-0\.5{margin-bottom:2px}.mb-1{margin-bottom:4px}.mb-1\.5{margin-bottom:6px}.mt-2{margin-top:8px}.ml-1{margin-left:4px}.mx-auto{margin-left:auto;margin-right:auto}
 .w-full{width:100%}.w-14{width:56px}.h-14{height:56px}.w-20{width:80px}.max-w-\[190mm\]{max-width:190mm}
 .flex{display:flex}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.items-end{align-items:flex-end}.justify-between{justify-content:space-between}
 .shrink-0{flex-shrink:0}.inline-block{display:inline-block}.object-cover{object-fit:cover}
 .grid{display:grid}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
-.gap-1\.5{gap:6px}.gap-2{gap:8px}.gap-3{gap:12px}.gap-x-2\.5{column-gap:10px}.gap-y-0\.5{row-gap:2px}
-.space-y-0\.5>*+*{margin-top:2px}.space-y-1>*+*{margin-top:4px}.space-y-2>*+*{margin-top:8px}.space-y-3>*+*{margin-top:12px}
+.gap-1\.5{gap:6px}.gap-2{gap:8px}.gap-3{gap:12px}.gap-4{gap:16px}.gap-x-2\.5{column-gap:10px}.gap-y-0\.5{row-gap:2px}
+.space-y-0\.5>*+*{margin-top:2px}.space-y-1>*+*{margin-top:4px}.space-y-2>*+*{margin-top:8px}.space-y-3>*+*{margin-top:10px}
 .text-\[11px\]{font-size:11px}.text-xs{font-size:12px}.text-sm{font-size:14px}.text-base{font-size:16px}.text-lg{font-size:18px}
 .font-medium{font-weight:500}.font-semibold{font-weight:600}.font-bold{font-weight:700}.uppercase{text-transform:uppercase}.leading-tight{line-height:1.25}
 .text-left{text-align:left}.text-right{text-align:right}.tabular-nums{font-variant-numeric:tabular-nums}.whitespace-nowrap{white-space:nowrap}
@@ -4278,7 +4274,9 @@ table{border-collapse:collapse}
         if (!btn) return;
         let hasChosen = false;
         try { hasChosen = !!localStorage.getItem(LANG_STORAGE_KEY); } catch (e) {}
-        btn.textContent = hasChosen ? `🌐 ${t('changeLangBtn')}` : '🌐 Change Language';
+        btn.textContent = '🌐';
+        btn.title = hasChosen ? t('changeLangBtn') : 'Change Language';
+        btn.setAttribute('aria-label', btn.title);
       }
 
       function setAppLanguage(code) {
