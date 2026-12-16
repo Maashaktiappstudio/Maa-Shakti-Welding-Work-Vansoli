@@ -960,9 +960,12 @@
       updateDriveSyncUI('syncing', true);
       clearTimeout(_driveSyncTimer);
       _driveSyncTimer = setTimeout(async () => {
-        await syncToGoogleDrive(false);
-        if (getSheetId()) await pushToGoogleSheet(false);
-      }, 1500);
+        if (getSheetId()) {
+          await pushToGoogleSheet(false);
+        } else {
+          await syncToGoogleDrive(false);
+        }
+      }, 800);
     }
 
     async function flushPendingSyncOnOnline() {
@@ -971,8 +974,11 @@
       if (!url) return;
       if (hasPendingSync()) {
         updateDriveSyncUI('syncing', true);
-        await syncToGoogleDrive(false);
-        if (getSheetId()) await pushToGoogleSheet(false);
+        if (getSheetId()) {
+          await pushToGoogleSheet(false);
+        } else {
+          await syncToGoogleDrive(false);
+        }
         if (!hasPendingSync()) {
           showToast('ઈન્ટરનેટ ચાલુ થયું — બાકી ડેટા આપમેળે સિંક થઈ ગયો! ✓');
         }
@@ -1064,6 +1070,10 @@
     async function syncFromGoogleSheet(silent) {
       const url = getGasUrl();
       if (!url) { if (!silent) showToast(t('driveNeedUrl')); return; }
+      if (hasPendingSync()) {
+        if (getSheetId()) await pushToGoogleSheet(false);
+        else await syncToGoogleDrive(false);
+      }
       updateDriveSyncUI(t('driveBadgeSyncing'), true);
       try {
         const sep = url.includes('?') ? '&' : '?';
@@ -1079,9 +1089,9 @@
         }
         if (data && data.status === 'ok' && Array.isArray(data.orders)) {
           const incoming = normalizeOrdersDates(data.orders);
-          const existingNonSample = (state.orders || []).filter(o => !String(o.id || '').startsWith('ord_'));
+          const existingLocal = (state.orders || []).slice();
           const merged = incoming.map(inc => {
-            const match = existingNonSample.find(ex =>
+            const match = existingLocal.find(ex =>
               (ex.sheetOrderId && inc.sheetOrderId && ex.sheetOrderId === inc.sheetOrderId) ||
               ex.id === inc.id ||
               (ex.orderNo && inc.orderNo && Number(ex.orderNo) === Number(inc.orderNo) && ex.name === inc.name)
@@ -1095,7 +1105,7 @@
             }
             return inc;
           });
-          existingNonSample.forEach(ex => {
+          existingLocal.forEach(ex => {
             const exists = merged.some(m =>
               (m.sheetOrderId && ex.sheetOrderId && m.sheetOrderId === ex.sheetOrderId) ||
               m.id === ex.id ||
@@ -1104,6 +1114,13 @@
             if (!exists) merged.push(ex);
           });
           state.orders = merged;
+          if (data.contact && typeof data.contact === 'object') {
+            const prevLogo = (state.contact && state.contact.logoDataUrl) ? state.contact.logoDataUrl : '';
+            state.contact = normalizeContact(data.contact);
+            if (!state.contact.logoDataUrl && prevLogo) state.contact.logoDataUrl = prevLogo;
+            try { localStorage.setItem(CONTACT_STORAGE_KEY, JSON.stringify(state.contact)); } catch (e) {}
+            renderContactDisplay();
+          }
           if (!state.selectedOrderId || !state.orders.some(o => o.id === state.selectedOrderId)) {
             state.selectedOrderId = state.orders[0] ? state.orders[0].id : null;
           }
@@ -1566,13 +1583,65 @@ function writeMswSheetOrders(orders, sheetId) {
   });
 }
 
+function writeMswSheetContact(contact, sheetId) {
+  if (!contact || typeof contact !== 'object') return;
+  const ss = SpreadsheetApp.openById(resolveSheetId(sheetId));
+  let sh = ss.getSheetByName('Contact_Info');
+  if (!sh) {
+    sh = ss.insertSheet('Contact_Info');
+  }
+  const props = Array.isArray(contact.proprietors) ? contact.proprietors : [];
+  const rows = [
+    ['Field', 'Value'],
+    ['Shop_Name', contact.shopName || ''],
+    ['Tagline_Note', contact.note || ''],
+    ['Shop_Address', contact.shopAddress || ''],
+    ['GST_No', contact.gstNo || ''],
+    ['Hide_Logo', contact.hideLogo ? 'TRUE' : 'FALSE'],
+    ['Proprietors_JSON', JSON.stringify(props)]
+  ];
+  for (let i = 0; i < props.length; i++) {
+    const p = props[i] || {};
+    const label = [p.name || '', p.phone ? 'Mob: ' + p.phone : '', p.address || ''].filter(Boolean).join(' | ');
+    rows.push(['Proprietor_' + (i + 1), label]);
+  }
+  sh.clearContents();
+  sh.getRange(1, 1, rows.length, 2).setValues(rows);
+}
+
+function readMswSheetContact(sheetId) {
+  const ss = SpreadsheetApp.openById(resolveSheetId(sheetId));
+  const sh = ss.getSheetByName('Contact_Info');
+  if (!sh) return null;
+  const vals = sh.getDataRange().getValues();
+  if (vals.length < 2) return null;
+  const map = {};
+  for (let i = 1; i < vals.length; i++) {
+    const k = String(vals[i][0] || '').trim();
+    if (k) map[k] = vals[i][1];
+  }
+  let props = [];
+  if (map.Proprietors_JSON) {
+    try { props = JSON.parse(String(map.Proprietors_JSON)); } catch (err) {}
+  }
+  return {
+    shopName: String(map.Shop_Name || ''),
+    note: String(map.Tagline_Note || ''),
+    shopAddress: String(map.Shop_Address || ''),
+    gstNo: String(map.GST_No || ''),
+    hideLogo: String(map.Hide_Logo || '').toUpperCase() === 'TRUE',
+    proprietors: Array.isArray(props) ? props : []
+  };
+}
+
 function doGet(e) {
   try {
     const action = (e && e.parameter && e.parameter.action) || 'load';
     if (action === 'loadSheet') {
       const sid = e && e.parameter && e.parameter.sheetId;
       const orders = readMswSheetOrders(sid);
-      return ContentService.createTextOutput(JSON.stringify({ status: 'ok', orders: orders }))
+      const contact = readMswSheetContact(sid);
+      return ContentService.createTextOutput(JSON.stringify({ status: 'ok', orders: orders, contact: contact }))
         .setMimeType(ContentService.MimeType.JSON);
     }
     const files = DriveApp.getFilesByName(BACKUP_FILE_NAME);
@@ -1594,6 +1663,7 @@ function doPost(e) {
     const action = data.action || 'save';
     if (action === 'saveSheet' && Array.isArray(data.orders)) {
       writeMswSheetOrders(data.orders, data.sheetId);
+      if (data.contact) writeMswSheetContact(data.contact, data.sheetId);
     }
     const files = DriveApp.getFilesByName(BACKUP_FILE_NAME);
     const jsonStr = JSON.stringify({
