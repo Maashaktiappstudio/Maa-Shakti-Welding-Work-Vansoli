@@ -949,6 +949,20 @@
     }
 
     let _driveSyncTimer = null;
+    let _isPushingNow = false;
+    function runImmediatePendingPush() {
+      clearTimeout(_driveSyncTimer);
+      const url = getGasUrl();
+      if (!url || !hasPendingSync() || _isPushingNow) return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      if (!state.orders || state.orders.length === 0) return;
+      if (getSheetId()) {
+        pushToGoogleSheet(false);
+      } else {
+        syncToGoogleDrive(false);
+      }
+    }
+
     function scheduleDriveSync() {
       const url = getGasUrl();
       if (!url) return;
@@ -959,13 +973,9 @@
       }
       updateDriveSyncUI('syncing', true);
       clearTimeout(_driveSyncTimer);
-      _driveSyncTimer = setTimeout(async () => {
-        if (getSheetId()) {
-          await pushToGoogleSheet(false);
-        } else {
-          await syncToGoogleDrive(false);
-        }
-      }, 800);
+      _driveSyncTimer = setTimeout(() => {
+        runImmediatePendingPush();
+      }, 300);
     }
 
     async function flushPendingSyncOnOnline() {
@@ -985,12 +995,17 @@
       }
     }
 
-    async function syncToGoogleDrive(showAlertToast) {
+    async function syncToGoogleDrive(showAlertToast, allowEmpty) {
       const url = getGasUrl();
       if (!url) {
         if (showAlertToast) showToast(t('driveNeedUrl'));
         return;
       }
+      if ((!state.orders || state.orders.length === 0) && !allowEmpty) {
+        markPendingSync(false);
+        return;
+      }
+      _isPushingNow = true;
       updateDriveSyncUI('syncing', true);
       const payload = JSON.stringify({
         action: 'save',
@@ -998,9 +1013,10 @@
         contact: state.contact,
         updatedAt: new Date().toISOString()
       });
-      try {
+      try { try {
         const res = await fetch(url, {
           method: 'POST',
+          keepalive: true,
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: payload
         });
@@ -1034,7 +1050,7 @@
           updateDriveSyncUI('ઓફલાઇન / બાકી સિંક', false);
           if (showAlertToast) showToast('ઈન્ટરનેટ નથી — ડેટા ફોનમાં સુરક્ષિત છે, નેટ આવતા આપમેળે સિંક થશે.');
         }
-      }
+      } } finally { _isPushingNow = false; }
     }
 
     async function restoreFromGoogleDrive(silent) {
@@ -1067,12 +1083,54 @@
       }
     }
 
+    function mergeOrderPreserveLocal(inc, match) {
+      if (!match) return inc;
+      if ((!inc.workers || inc.workers.every(w => !w.att || w.att.length === 0)) && match.workers && match.workers.some(w => w.att && w.att.length > 0)) {
+        inc.workers = match.workers;
+      } else if (Array.isArray(match.workers) && Array.isArray(inc.workers)) {
+        match.workers.forEach(mw => {
+          const iw = inc.workers.find(x => x.name === mw.name);
+          if (!iw) {
+            inc.workers.push(mw);
+          } else if (Array.isArray(mw.att)) {
+            iw.att = Array.isArray(iw.att) ? iw.att : [];
+            mw.att.forEach(ma => {
+              const exists = iw.att.some(ia => String(ia.date || '') === String(ma.date || '') && Number(ia.days || 0) === Number(ma.days || 0));
+              if (!exists && (ma.date || Number(ma.days || 0) > 0)) iw.att.push(ma);
+            });
+          }
+        });
+      }
+      const mergeArr = (incArr, matchArr, keyFn) => {
+        const res = Array.isArray(incArr) ? incArr.slice() : [];
+        if (Array.isArray(matchArr)) {
+          matchArr.forEach(mItem => {
+            const k = keyFn(mItem);
+            if (!res.some(iItem => keyFn(iItem) === k)) res.push(mItem);
+          });
+        }
+        return res;
+      };
+      inc.laborItems = mergeArr(inc.laborItems, match.laborItems, x => `${x.desc || ''}|${Number(x.amount || 0)}`);
+      inc.advances = mergeArr(inc.advances, match.advances, x => `${x.date || ''}|${Number(x.amount || 0)}`);
+      inc.expenses = mergeArr(inc.expenses, match.expenses, x => `${x.who || ''}|${x.desc || ''}|${Number(x.amount || 0)}`);
+      inc.upads = mergeArr(inc.upads, match.upads, x => `${x.date || ''}|${JSON.stringify(x.byPerson || {})}|${Number(x.mahesh || 0)}|${Number(x.madhusinh || 0)}|${Number(x.suresh || 0)}`);
+      if (match.gstRate !== undefined && inc.gstRate === undefined) inc.gstRate = match.gstRate;
+      if (match.extraByPerson && !inc.extraByPerson) inc.extraByPerson = match.extraByPerson;
+      if (match.customerPhone && !inc.customerPhone) inc.customerPhone = match.customerPhone;
+      return inc;
+    }
+
     async function syncFromGoogleSheet(silent) {
       const url = getGasUrl();
       if (!url) { if (!silent) showToast(t('driveNeedUrl')); return; }
       if (hasPendingSync()) {
         if (getSheetId()) await pushToGoogleSheet(false);
         else await syncToGoogleDrive(false);
+        if (hasPendingSync()) {
+          if (!silent) showToast('ફોનમાં બાકી એન્ટ્રી હજી Sheet માં સેવ થઈ નથી — ઈન્ટરનેટ ચેક કરો. તમારી નવી એન્ટ્રી સુરક્ષિત છે.');
+          return;
+        }
       }
       updateDriveSyncUI(t('driveBadgeSyncing'), true);
       try {
@@ -1096,14 +1154,7 @@
               ex.id === inc.id ||
               (ex.orderNo && inc.orderNo && Number(ex.orderNo) === Number(inc.orderNo) && ex.name === inc.name)
             );
-            if (match) {
-              if ((!inc.workers || inc.workers.every(w => !w.att || w.att.length === 0)) && match.workers && match.workers.some(w => w.att && w.att.length > 0)) {
-                inc.workers = match.workers;
-              }
-              if (match.gstRate !== undefined && inc.gstRate === undefined) inc.gstRate = match.gstRate;
-              if (match.extraByPerson && !inc.extraByPerson) inc.extraByPerson = match.extraByPerson;
-            }
-            return inc;
+            return mergeOrderPreserveLocal(inc, match);
           });
           existingLocal.forEach(ex => {
             const exists = merged.some(m =>
@@ -1145,12 +1196,17 @@
       }
     }
 
-    async function pushToGoogleSheet(showAlertToast) {
+    async function pushToGoogleSheet(showAlertToast, allowEmpty) {
       const url = getGasUrl();
       if (!url) {
         if (showAlertToast) showToast(t('driveNeedUrl'));
         return;
       }
+      if ((!state.orders || state.orders.length === 0) && !allowEmpty) {
+        markPendingSync(false);
+        return;
+      }
+      _isPushingNow = true;
       updateDriveSyncUI('syncing', true);
       const sid = getSheetId();
       const payload = JSON.stringify({
@@ -1160,9 +1216,10 @@
         contact: state.contact,
         updatedAt: new Date().toISOString()
       });
-      try {
+      try { try {
         const res = await fetch(url, {
           method: 'POST',
+          keepalive: true,
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: payload
         });
@@ -1196,7 +1253,7 @@
           updateDriveSyncUI('ઓફલાઇન / બાકી સિંક', false);
           if (showAlertToast) showToast('ઈન્ટરનેટ નથી — ડેટા ફોનમાં સુરક્ષિત છે, નેટ આવતા આપમેળે સિંક થશે.');
         }
-      }
+      } } finally { _isPushingNow = false; }
     }
 
     function openGasGuideModal() {
@@ -1479,7 +1536,7 @@ function writeMswSheetOrders(orders, sheetId) {
       key,
       cleanNum(o.orderNo) || (idx + 1),
       o.name || key,
-      o.phone || '',
+      o.customerPhone || o.phone || '',
       workDesc,
       toIsoDate(o.startDate || ''),
       o.status || 'બાકી',
@@ -1491,7 +1548,12 @@ function writeMswSheetOrders(orders, sheetId) {
     if (rowByKey[key]) {
       masterSh.getRange(rowByKey[key], 1, 1, 10).setValues([masterVals]);
     } else {
-      const nextR = Math.max(masterSh.getLastRow() + 1, 2);
+      let nextR = 2;
+      const colAVals = masterSh.getRange(2, 1, Math.max(masterSh.getMaxRows() - 1, 1), 1).getValues();
+      for (let rr = 0; rr < colAVals.length; rr++) {
+        if (String(colAVals[rr][0] || '').trim() === '') { nextR = rr + 2; break; }
+        nextR = rr + 3;
+      }
       masterSh.getRange(nextR, 1, 1, 10).setValues([masterVals]);
       masterSh.getRange(nextR, 11, 1, 8).setFormulas([[
         '=SUMIFS(Billing_Items!G:G, Billing_Items!B:B, A' + nextR + ')',
@@ -4419,6 +4481,9 @@ table{border-collapse:collapse}
           refreshTestGasHref();
           const sid = getSheetId();
           showToast(sid ? `Sheet ID સેવ થઈ ગઈ: ${sid}` : 'Sheet લિંક દૂર કરવામાં આવી.');
+          if (sid && getGasUrl() && state.orders.length === 0) {
+            syncFromGoogleSheet(false);
+          }
         });
       }
       updateDriveSyncUI();
@@ -4437,11 +4502,11 @@ table{border-collapse:collapse}
           updateDriveSyncUI();
           showToast(t('driveUrlRemoved'));
         } else {
-          const isOnlySample = state.orders.length === 0 || (state.orders.length <= INITIAL_ORDERS.length && state.orders.every(o => String(o.id || '').startsWith('ord_')));
-          if (isOnlySample) {
+          if (state.orders.length === 0) {
             syncFromGoogleSheet(false);
           } else {
-            syncToGoogleDrive(true);
+            if (getSheetId()) pushToGoogleSheet(true);
+            else syncToGoogleDrive(true);
           }
         }
       });
@@ -4783,6 +4848,10 @@ table{border-collapse:collapse}
       });
 
       renderDashboard();
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') runImmediatePendingPush();
+      });
+      window.addEventListener('pagehide', () => { runImmediatePendingPush(); });
       if (getGasUrl()) {
         window.addEventListener('online', () => { flushPendingSyncOnOnline(); });
         window.addEventListener('offline', () => {
