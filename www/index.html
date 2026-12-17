@@ -1276,6 +1276,47 @@
       } } finally { _isPushingNow = false; }
     }
 
+    async function deleteOrderFromGoogleSheet(orderObj) {
+      const url = getGasUrl();
+      const sid = getSheetId();
+      if (!url || !sid || !orderObj) return;
+      const ordNo = Number(orderObj.orderNo) || 0;
+      const orderKey = orderObj.sheetOrderId || (ordNo > 0 ? ('ORD-' + String(ordNo).padStart(3, '0')) : '');
+      if (!orderKey) return;
+      try {
+        await fetch(url, {
+          method: 'POST',
+          keepalive: true,
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'deleteOrder',
+            sheetId: sid,
+            orderKey: orderKey,
+            orders: state.orders,
+            contact: state.contact,
+            updatedAt: new Date().toISOString()
+          })
+        });
+      } catch (err) {
+        try {
+          await fetch(url, {
+            method: 'POST',
+            mode: 'no-cors',
+            keepalive: true,
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'deleteOrder',
+              sheetId: sid,
+              orderKey: orderKey,
+              orders: state.orders,
+              contact: state.contact,
+              updatedAt: new Date().toISOString()
+            })
+          });
+        } catch (e2) {}
+      }
+    }
+
     function openGasGuideModal() {
       const currentSid = getSheetId();
       const gasCode = `const DEFAULT_SHEET_ID = '${currentSid}';
@@ -1742,11 +1783,42 @@ function doGet(e) {
   }
 }
 
+function deleteMswSheetOrder(orderKey, sheetId) {
+  const key = String(orderKey || '').trim();
+  if (!key) return;
+  const sid = resolveSheetId(sheetId);
+  if (!sid) return;
+  const ss = SpreadsheetApp.openById(sid);
+  const masterSh = ss.getSheetByName('Orders_Master');
+  if (masterSh && masterSh.getLastRow() >= 2) {
+    const vals = masterSh.getRange(2, 1, masterSh.getLastRow() - 1, 1).getValues();
+    for (let i = vals.length - 1; i >= 0; i--) {
+      if (String(vals[i][0] || '').trim() === key) {
+        masterSh.deleteRow(i + 2);
+      }
+    }
+  }
+  const childTabs = ['Billing_Items', 'Customer_Payments', 'Expenses', 'Personal_Upad', 'Attendance'];
+  for (let t = 0; t < childTabs.length; t++) {
+    const sh = ss.getSheetByName(childTabs[t]);
+    if (!sh || sh.getLastRow() < 2) continue;
+    const vals = sh.getRange(2, 2, sh.getLastRow() - 1, 1).getValues();
+    for (let i = vals.length - 1; i >= 0; i--) {
+      if (String(vals[i][0] || '').trim() === key) {
+        sh.deleteRow(i + 2);
+      }
+    }
+  }
+}
+
 function doPost(e) {
   try {
     const data = JSON.parse(e.postData.contents);
     const action = data.action || 'save';
-    if (action === 'saveSheet' && Array.isArray(data.orders)) {
+    if (action === 'deleteOrder' && data.orderKey) {
+      deleteMswSheetOrder(data.orderKey, data.sheetId);
+      if (data.contact) writeMswSheetContact(data.contact, data.sheetId);
+    } else if (action === 'saveSheet' && Array.isArray(data.orders)) {
       writeMswSheetOrders(data.orders, data.sheetId);
       if (data.contact) writeMswSheetContact(data.contact, data.sheetId);
     }
@@ -2588,12 +2660,12 @@ table{border-collapse:collapse}
       });
     }
 
-    function showToast(msg) {
+    function showToast(msg, durationMs) {
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), durationMs || 2600);
     }
 
     function fmtINR(val) {
@@ -3970,25 +4042,60 @@ table{border-collapse:collapse}
       });
 
       document.getElementById('btn-delete-order').addEventListener('click', () => {
+        let delTimer = null;
+        let secsLeft = 4;
+        const clearDelTimer = () => { if (delTimer) { clearInterval(delTimer); delTimer = null; } };
         openModal({
-          title: t('deleteOrderTitle'),
-          bodyHtml: `<p>${t('deleteOrderConfirm')} (<strong>${escHtml(o.name)}</strong> #${o.orderNo})</p>`,
+          title: '⚠️ ' + t('deleteOrderTitle'),
+          bodyHtml: `
+            <div class="space-y-2">
+              <p class="text-sm text-slate-800">${t('deleteOrderConfirm')} (<strong>${escHtml(o.name)}</strong> #${o.orderNo})</p>
+              <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-300 text-xs text-rose-800 font-semibold">
+                ચેતવણી: આખો ઓર્ડર એપ અને Google Sheet ની તમામ 6 ટેબમાંથી કાયમી ડિલીટ થઈ જશે. કૃપા કરીને <span id="del-ord-countdown">4</span> સેકન્ડ રાહ જુઓ...
+              </div>
+            </div>
+          `,
           actions: [
-            { label: t('noKeepBtn'), className: 'px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl', onClick: closeModal },
+            { label: t('noKeepBtn'), className: 'px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl', onClick: () => { clearDelTimer(); closeModal(); } },
             {
-              label: t('deleteBtn'),
-              className: 'px-4 py-2 text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-xl',
+              label: `${t('deleteBtn')} (4)`,
+              className: 'px-4 py-2 text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-xl disabled:opacity-50 disabled:cursor-not-allowed',
               onClick: () => {
+                if (secsLeft > 0) return;
+                clearDelTimer();
+                const deletedOrder = o;
                 state.orders = state.orders.filter(x => x.id !== o.id);
                 state.selectedOrderId = state.orders[0]?.id || null;
-                saveOrders();
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.orders)); } catch (e) {}
                 closeModal();
                 renderOrdersView();
-                showToast(t('orderDeletedToast'));
+                deleteOrderFromGoogleSheet(deletedOrder);
+                showToast(`⚠️ ઓર્ડર #${deletedOrder.orderNo} (${deletedOrder.name}) એપ અને Sheet માંથી ડિલીટ થઈ ગયો.`, 4000);
               }
             }
           ]
         });
+        setTimeout(() => {
+          const modalActions = document.getElementById('modal-actions');
+          const delBtn = modalActions ? modalActions.querySelector('button:last-child') : null;
+          const cdSpan = document.getElementById('del-ord-countdown');
+          if (delBtn) delBtn.disabled = true;
+          delTimer = setInterval(() => {
+            if (!document.getElementById('del-ord-countdown')) { clearDelTimer(); return; }
+            secsLeft -= 1;
+            if (secsLeft > 0) {
+              if (cdSpan) cdSpan.textContent = String(secsLeft);
+              if (delBtn) delBtn.textContent = `${t('deleteBtn')} (${secsLeft})`;
+            } else {
+              clearDelTimer();
+              if (cdSpan) cdSpan.textContent = '0';
+              if (delBtn) {
+                delBtn.disabled = false;
+                delBtn.textContent = t('deleteBtn');
+              }
+            }
+          }, 1000);
+        }, 20);
       });
 
       // Add row buttons (keep amount and attendance fields blank by default)
