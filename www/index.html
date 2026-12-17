@@ -1114,7 +1114,27 @@
       inc.laborItems = mergeArr(inc.laborItems, match.laborItems, x => `${x.desc || ''}|${Number(x.amount || 0)}`);
       inc.advances = mergeArr(inc.advances, match.advances, x => `${x.date || ''}|${Number(x.amount || 0)}`);
       inc.expenses = mergeArr(inc.expenses, match.expenses, x => `${x.who || ''}|${x.desc || ''}|${Number(x.amount || 0)}`);
-      inc.upads = mergeArr(inc.upads, match.upads, x => `${x.date || ''}|${JSON.stringify(x.byPerson || {})}|${Number(x.mahesh || 0)}|${Number(x.madhusinh || 0)}|${Number(x.suresh || 0)}`);
+      const upadMerged = Array.isArray(inc.upads) ? inc.upads.map(u => ({ ...u, byPerson: { ...(u.byPerson || {}) } })) : [];
+      if (Array.isArray(match.upads)) {
+        match.upads.forEach(mu => {
+          const dt = String(mu.date || '');
+          const existing = upadMerged.find(iu => String(iu.date || '') === dt);
+          if (!existing) {
+            upadMerged.push({ ...mu, byPerson: { ...(mu.byPerson || {}) } });
+          } else {
+            const mBP = mu.byPerson || {};
+            Object.keys(mBP).forEach(k => {
+              if (existing.byPerson[k] === undefined && Number(mBP[k] || 0) > 0) {
+                existing.byPerson[k] = Number(mBP[k]);
+              }
+            });
+            if (existing.suresh === undefined && Number(mu.suresh || 0) > 0 && existing.byPerson['સુરેશ'] === undefined) existing.suresh = Number(mu.suresh);
+            if (existing.madhusinh === undefined && Number(mu.madhusinh || 0) > 0 && existing.byPerson['માધુસિંહ'] === undefined) existing.madhusinh = Number(mu.madhusinh);
+            if (existing.mahesh === undefined && Number(mu.mahesh || 0) > 0 && existing.byPerson['મહેશ'] === undefined && existing.byPerson['મહેશભાઈ'] === undefined) existing.mahesh = Number(mu.mahesh);
+          }
+        });
+      }
+      inc.upads = upadMerged;
       if (match.gstRate !== undefined && inc.gstRate === undefined) inc.gstRate = match.gstRate;
       if (match.extraByPerson && !inc.extraByPerson) inc.extraByPerson = match.extraByPerson;
       if (match.customerPhone && !inc.customerPhone) inc.customerPhone = match.customerPhone;
@@ -1437,8 +1457,8 @@ function readMswSheetOrders(sheetId) {
     }
     const target = upadDateMap[key][dt];
     target.byPerson[person] = (cleanNum(target.byPerson[person]) || 0) + amt;
-    if (person === 'માધુસિંહ' || person === 'મધુસિંહ') target.madhusinh = target.byPerson[person];
-    if (person === 'મહેશ' || person === 'મહેશભાઈ') target.mahesh = target.byPerson[person];
+    if (person === 'માધુસિંહ') target.madhusinh = target.byPerson[person];
+    if (person === 'મહેશ') target.mahesh = target.byPerson[person];
     if (person === 'સુરેશ') target.suresh = target.byPerson[person];
 
     if (role === 'કારીગર' && person) {
@@ -1605,15 +1625,18 @@ function writeMswSheetOrders(orders, sheetId) {
         const amt = cleanNum(byP[pName]);
         if (amt > 0) {
           seen[pName] = true;
-          const role = partners.indexOf(pName) !== -1 ? 'ભાગીદાર' : 'કારીગર';
+          const pIdx = partners.indexOf(pName);
+          const role = (pName === 'મહેશભાઈ' || pName === 'મહેશ' || pIdx === 0) ? 'પ્રોપરાઈટર' : (pIdx !== -1 ? 'ભાગીદાર' : 'કારીગર');
           upadRows.push(['UPD-' + pad3(uSeq++), key, toIsoDate(up.date || ''), pName, role, amt, '']);
         }
       }
-      if (!seen['માધુસિંહ'] && cleanNum(up.madhusinh) > 0) {
+      const hasAnyMahesh = seen['મહેશ'] || seen['મહેશભાઈ'];
+      const hasAnyMadhu = seen['માધુસિંહ'] || seen['મધુસિંહ'];
+      if (!hasAnyMadhu && cleanNum(up.madhusinh) > 0) {
         upadRows.push(['UPD-' + pad3(uSeq++), key, toIsoDate(up.date || ''), 'માધુસિંહ', 'ભાગીદાર', cleanNum(up.madhusinh), '']);
       }
-      if (!seen['મહેશ'] && cleanNum(up.mahesh) > 0) {
-        upadRows.push(['UPD-' + pad3(uSeq++), key, toIsoDate(up.date || ''), 'મહેશ', 'ભાગીદાર', cleanNum(up.mahesh), '']);
+      if (!hasAnyMahesh && cleanNum(up.mahesh) > 0) {
+        upadRows.push(['UPD-' + pad3(uSeq++), key, toIsoDate(up.date || ''), 'મહેશ', 'પ્રોપરાઈટર', cleanNum(up.mahesh), '']);
       }
       if (!seen['સુરેશ'] && cleanNum(up.suresh) > 0) {
         upadRows.push(['UPD-' + pad3(uSeq++), key, toIsoDate(up.date || ''), 'સુરેશ', 'કારીગર', cleanNum(up.suresh), '']);
